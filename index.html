@@ -1,285 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RAWI AI</title>
-
+<title>صوت القصة</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{
-margin:0;
-background:#0b0b10;
-color:white;
-font-family:Arial,sans-serif;
-}
-header{
-padding:25px;
-text-align:center;
-border-bottom:1px solid #39202b;
-}
-header h1{
-color:#e2ad70;
-margin:0;
-font-size:32px;
-}
-header p{color:#aaa}
-nav{
-display:flex;
-overflow:auto;
-gap:8px;
-padding:12px;
-}
-button,select{
-background:#211620;
-color:white;
-border:1px solid #67344b;
-padding:12px;
-border-radius:12px;
-cursor:pointer;
-font-size:15px;
-}
-button:active{background:#8e3155}
-main{padding:15px}
-.panel{display:none}
-.panel.active{display:block}
-h2{color:#e2ad70}
-textarea{
-width:100%;
-min-height:280px;
-background:#15131b;
-color:white;
-border:1px solid #67344b;
-border-radius:14px;
-padding:15px;
-font-size:17px;
-line-height:1.8;
-resize:vertical;
-}
-.toolbar{
-display:flex;
-flex-wrap:wrap;
-gap:8px;
-margin:10px 0;
-}
-.card{
-background:#15131b;
-border:1px solid #382331;
-border-radius:16px;
-padding:15px;
-margin:12px 0;
-}
-label{display:block;margin:12px 0 5px}
-select{width:100%}
-small{color:#aaa}
-footer{
-text-align:center;
-padding:20px;
-color:#777;
-}
+:root{--bg:#eef1fb;--card:#fff;--ink:#18214d;--acc:#0f766e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#11152b;--card:#1c2243;--ink:#e8ebff;--acc:#14897d;color-scheme:dark}}
+body{margin:0 auto;max-width:640px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.8 Tajawal,sans-serif}
+h1{font-size:2.2rem;margin:0}
+h1 small{font-size:1rem}
+details,section{background:var(--card);border-radius:12px;padding:12px;margin:12px 0}
+summary{font-weight:800}
+input,textarea,select{box-sizing:border-box;width:100%;margin:4px 0 10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid #8886;border-radius:8px}
+button,a[download]{display:inline-block;font:inherit;font-weight:800;padding:10px 20px;margin:4px 0;border:0;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none}
+button:disabled{opacity:.5}
+[hidden]{display:none!important}
+audio{width:100%}
 </style>
 </head>
-
 <body>
-
-<header>
-<h1>RAWI AI</h1>
-<p>راوي — استوديو القصص الذكي</p>
-</header>
-
-<nav>
-<button onclick="openTab('chat')">المحادثة</button>
-<button onclick="openTab('writer')">الكتابة</button>
-<button onclick="openTab('voice')">الصوت</button>
-<button onclick="openTab('visual')">الصور</button>
-<button onclick="openTab('video')">الفيديو</button>
-<button onclick="openTab('settings')">الإعدادات</button>
-</nav>
-
-<main>
-
-<section id="chat" class="panel active">
-<h2>RAWI Chat</h2>
-<div class="card">
-ناقش فكرة قصتك قبل البدء في كتابتها.
-</div>
-<textarea id="chatText"
-placeholder="اكتب فكرة القصة هنا..."></textarea>
-<div class="toolbar">
-<button onclick="saveField('chatText')">حفظ الفكرة</button>
-<button onclick="clearField('chatText')">مسح</button>
-</div>
-<small>ربط الذكاء الاصطناعي سيضاف لاحقاً.</small>
+<h1>صوت القصة</h1>
+<button id="inst">ثبّت على التليفون</button>
+<details><summary>المفاتيح (تتحفظ في تليفونك برك)</summary>
+<input id="key_Fish" type="password" dir="ltr" placeholder="Fish Audio API key">
+<input id="fish_voice" dir="ltr" placeholder="Fish voice ID">
+<input id="key_Gemini" type="password" dir="ltr" placeholder="Gemini API key (لتحضير النص)">
+</details>
+<section>
+<textarea id="text" rows="10" dir="auto" placeholder="الصق قصتك هنا"></textarea>
+<label>نبرة القراءة<select id="tone"><option>هادئة وطبيعية</option><option>رعب وتشويق</option><option>حكاية أطفال</option><option>وثائقي رصين</option></select></label>
+<button id="prep">حضّر النص للقراءة</button> <button id="undo" hidden>رجّع نصي</button>
+<label>السرعة<select id="speed"><option value="0.9">بطيئة</option><option value="1" selected>عادية</option><option value="1.1">سريعة</option></select></label>
+<button id="speak">ولّد MP3</button>
+<p id="st" role="status"></p>
+<audio id="ply" controls hidden></audio>
+<a id="dl" download="story.mp3" hidden>نزّل MP3</a>
+<button id="share" hidden>شارك</button>
 </section>
-
-<section id="writer" class="panel">
-<h2>RAWI Writer</h2>
-<div class="toolbar">
-<button onclick="setLanguage('ar')">العربية</button>
-<button onclick="setLanguage('en')">English</button>
-</div>
-<textarea id="story"
-placeholder="ابدأ كتابة قصتك..."></textarea>
-<p id="wordCount">الكلمات: 0</p>
-<div class="toolbar">
-<button onclick="saveField('story')">حفظ القصة</button>
-<button onclick="downloadStory()">تصدير TXT</button>
-</div>
-</section>
-
-<section id="voice" class="panel">
-<h2>RAWI Voice</h2>
-<label>لغة الراوي</label>
-<select id="voiceLanguage">
-<option>العربية</option>
-<option>English</option>
-</select>
-
-<label>نوع الراوي</label>
-<select id="voiceType">
-<option>رجل — رعب</option>
-<option>امرأة — وثائقي</option>
-<option>رجل — وثائقي</option>
-<option>امرأة — رعب</option>
-</select>
-
-<textarea id="voiceText"
-placeholder="ضع النص المراد روايته هنا..."></textarea>
-<button onclick="saveField('voiceText')">حفظ نص الصوت</button>
-<p><small>محرك الصوت المستهدف: Fish Audio — غير مربوط بعد.</small></p>
-</section>
-
-<section id="visual" class="panel">
-<h2>RAWI Visual</h2>
-<textarea id="imagePrompt"
-placeholder="اكتب وصف المشهد أو برومبت الصورة..."></textarea>
-<button onclick="saveField('imagePrompt')">حفظ المشهد</button>
-<p><small>إعداد أوامر الصور لمحرك Leonardo AI.</small></p>
-</section>
-
-<section id="video" class="panel">
-<h2>RAWI Video</h2>
-
-<label>مقاس الفيديو</label>
-<select id="ratio">
-<option>16:9 — YouTube</option>
-<option>9:16 — Vertical</option>
-<option>1:1 — Square</option>
-<option>3:4 — Portrait</option>
-<option>4:5 — Portrait</option>
-<option>4:3 — Classic</option>
-<option>21:9 — Cinema</option>
-</select>
-
-<label>الجودة</label>
-<select id="quality">
-<option>720p</option>
-<option selected>1080p</option>
-<option>1440p</option>
-<option>4K</option>
-</select>
-
-<button onclick="saveVideo()">حفظ الإعدادات</button>
-<p><small>هذه إعدادات أولية وليست محرر فيديو كاملاً.</small></p>
-</section>
-
-<section id="settings" class="panel">
-<h2>RAWI Settings</h2>
-<div class="card">
-الإصدار: 1.0<br>
-الاسم: RAWI AI<br>
-الحفظ: محلي على الجهاز
-</div>
-<button onclick="backup()">نسخة احتياطية JSON</button>
-</section>
-
-</main>
-
-<footer>RAWI AI © 2026</footer>
-
 <script>
-const fields=['chatText','story','voiceText','imagePrompt'];
-
-function openTab(id){
-document.querySelectorAll('.panel')
-.forEach(p=>p.classList.remove('active'));
-document.getElementById(id).classList.add('active');
+const $=id=>document.getElementById(id),say=t=>$('st').textContent=t;
+const get=k=>{try{return localStorage.getItem(k)||''}catch{return''}};
+const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+for(const id of ['key_Fish','fish_voice','key_Gemini','text']){
+  $(id).value=get(id);$(id).oninput=()=>set(id,$(id).value);
 }
+let ip;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
+$('inst').onclick=()=>{if(ip){ip.prompt();ip=null}else alert('من قائمة Chrome ⋮ اختار Add to Home screen')};
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+const busy=b=>$('prep').disabled=$('speak').disabled=b;
+let original='';
 
-function saveField(id){
-localStorage.setItem('rawi_'+id,
-document.getElementById(id).value);
-alert('تم الحفظ');
-}
+$('prep').onclick=async()=>{
+  const text=$('text').value.trim(),key=get('key_Gemini').trim();
+  if(!text)return say('الصق القصة قبل');
+  if(!key)return say('حط مفتاح Gemini في «المفاتيح»');
+  busy(true);say('يحضّر في النص...');
+  try{
+    const model=get('model_Gemini')||'gemini-3.8-flash';
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+      method:'POST',signal:AbortSignal.timeout(180000),
+      headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:`أنت مخرج تسجيل صوتي محترف. حضّر هذا النص ليقرأه راوٍ آلي بأداء احترافي.
+لا تغيّر الأحداث ولا اللغة أو اللهجة ولا تختصر. صحح أخطاء الإملاء والنحو. اضبط علامات الترقيم لتحديد الوقفات. شكّل فقط الكلمات التي قد تُقرأ خطأ. اكتب الأرقام والاختصارات بالحروف.
+أضف بقلة إشارات أداء بالإنجليزية بين قوسين معقوفين: [break] و [long-break] للوقفات، ومثل [calm] أو [whisper] أو [excited] في أول الجملة.
+النبرة: ${$('tone').value}. أرجع النص النهائي فقط دون أي شرح.
 
-function clearField(id){
-document.getElementById(id).value='';
-saveField(id);
-}
+${text}`}]}]})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(r.status+' '+(d.error?.message||''));
+    const out=d.candidates[0].content.parts.map(p=>p.thought?'':p.text||'').join('').trim();
+    if(!out)throw new Error('رد فارغ');
+    original=text;$('undo').hidden=false;
+    $('text').value=out;set('text',out);say('النص حاضر، أقراه قبل ما تولّد الصوت');
+  }catch(e){say('ما تحضّرش النص: '+e.message.slice(0,150))}
+  busy(false);
+};
+$('undo').onclick=()=>{$('text').value=original;set('text',original);$('undo').hidden=true};
 
-function setLanguage(lang){
-const e=document.getElementById('story');
-e.dir=lang==='ar'?'rtl':'ltr';
-e.lang=lang;
-}
-
-function countWords(){
-const text=document.getElementById('story').value.trim();
-document.getElementById('wordCount').textContent=
-'الكلمات: '+(text?text.split(/\s+/).length:0);
-}
-
-document.getElementById('story')
-.addEventListener('input',countWords);
-
-function downloadFile(name,data,type){
-const blob=new Blob([data],{type});
-const a=document.createElement('a');
-a.href=URL.createObjectURL(blob);
-a.download=name;
-a.click();
-URL.revokeObjectURL(a.href);
-}
-
-function downloadStory(){
-downloadFile('RAWI-story.txt',
-document.getElementById('story').value,
-'text/plain;charset=utf-8');
-}
-
-function saveVideo(){
-localStorage.setItem('rawi_ratio',
-document.getElementById('ratio').value);
-localStorage.setItem('rawi_quality',
-document.getElementById('quality').value);
-alert('تم حفظ إعدادات الفيديو');
-}
-
-function backup(){
-const data={};
-fields.forEach(id=>{
-data[id]=document.getElementById(id).value;
-});
-data.ratio=document.getElementById('ratio').value;
-data.quality=document.getElementById('quality').value;
-downloadFile('RAWI-backup.json',
-JSON.stringify(data,null,2),
-'application/json');
-}
-
-fields.forEach(id=>{
-document.getElementById(id).value=
-localStorage.getItem('rawi_'+id)||'';
-});
-
-document.getElementById('ratio').value=
-localStorage.getItem('rawi_ratio')||'16:9 — YouTube';
-
-document.getElementById('quality').value=
-localStorage.getItem('rawi_quality')||'1080p';
-
-countWords();
+$('speak').onclick=async()=>{
+  const text=$('text').value.trim(),key=get('key_Fish').trim(),id=get('fish_voice').trim();
+  if(!text)return say('الصق القصة قبل');
+  if(!key)return say('حط مفتاح Fish Audio في «المفاتيح»');
+  busy(true);say('Fish يسجل...');
+  try{
+    const r=await fetch('https://api.fish.audio/v1/tts',{method:'POST',signal:AbortSignal.timeout(300000),
+      headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',model:'s3-pro-free'},
+      body:JSON.stringify({text,format:'mp3',mp3_bitrate:128,prosody:{speed:+$('speed').value},...(id&&{reference_id:id})})});
+    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,150));
+    const file=new File([await r.blob()],'story.mp3',{type:'audio/mpeg'});
+    $('ply').src=$('dl').href=URL.createObjectURL(file);
+    $('ply').hidden=$('dl').hidden=$('share').hidden=false;
+    $('share').onclick=()=>navigator.share({files:[file]}).catch(e=>say('المشاركة ما خدمتش: '+e.message));
+    say('الصوت جاهز');
+  }catch(e){say('ما تولّدش الصوت: '+e.message)}
+  busy(false);
+};
 </script>
-
 </body>
 </html>
