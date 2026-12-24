@@ -21,12 +21,36 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 35
+      - name: Configure Android SDK
+        shell: bash
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          set -e
+
+          echo "Android SDK root: $ANDROID_HOME"
+
+          if [ -z "$ANDROID_HOME" ]; then
+            echo "ANDROID_HOME is missing"
+            exit 1
+          fi
+
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found"
+            exit 1
+          fi
+
+          chmod +x "$SDKMANAGER"
+
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+
+          "$SDKMANAGER" --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+          echo "Android SDK 35 ready"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -34,7 +58,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Create Android project
+        shell: bash
         run: |
+          set -e
+
           mkdir -p android/app/src/main/assets
           mkdir -p android/app/src/main/java/com/rawi/ai
 
@@ -106,12 +133,14 @@ jobs:
           EOF
 
       - name: Create Android Manifest
+        shell: bash
         run: |
           cat > android/app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission
+                  android:name="android.permission.INTERNET" />
 
               <application
                   android:label="RAWI AI"
@@ -137,6 +166,7 @@ jobs:
           EOF
 
       - name: Create RAWI MainActivity
+        shell: bash
         run: |
           cat > android/app/src/main/java/com/rawi/ai/MainActivity.java <<'EOF'
           package com.rawi.ai;
@@ -192,12 +222,22 @@ jobs:
 
       - name: Build RAWI APK
         working-directory: android
+        shell: bash
         run: |
           gradle --no-daemon :app:assembleDebug
 
       - name: Verify APK
+        shell: bash
         run: |
-          test -f android/app/build/outputs/apk/debug/app-debug.apk
+          set -e
+
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+
+          test -f "$APK"
+
+          ls -lh "$APK"
+
+          echo "RAWI APK created successfully"
 
       - name: Upload RAWI APK
         uses: actions/upload-artifact@v4
