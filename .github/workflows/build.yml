@@ -1,0 +1,98 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Create Android project
+        run: |
+          mkdir -p android/app/src/main/assets
+          mkdir -p android/app/src/main/java/com/rawi/ai
+
+          cp index.html android/app/src/main/assets/
+
+          echo "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }" > android/settings.gradle
+          echo "dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }" >> android/settings.gradle
+          echo "rootProject.name='RAWI'" >> android/settings.gradle
+          echo "include ':app'" >> android/settings.gradle
+
+          echo "plugins { id 'com.android.application' version '8.7.3' }" > android/build.gradle
+
+          echo "plugins { id 'com.android.application' }" > android/app/build.gradle
+          echo "android { namespace 'com.rawi.ai'; compileSdk 35; defaultConfig { applicationId 'com.rawi.ai'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' } }" >> android/app/build.gradle
+
+      - name: Create Android manifest
+        run: |
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application
+              android:label="RAWI AI"
+              android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity
+                android:name=".MainActivity"
+                android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+
+      - name: Create MainActivity
+        run: |
+          cat > android/app/src/main/java/com/rawi/ai/MainActivity.java <<'EOF'
+          package com.rawi.ai;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          import android.webkit.WebSettings;
+
+          public class MainActivity extends Activity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  WebView web = new WebView(this);
+                  WebSettings settings = web.getSettings();
+
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(true);
+
+                  setContentView(web);
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+          }
+          EOF
+
+      - name: Build RAWI APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload RAWI APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAWI-AI-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
